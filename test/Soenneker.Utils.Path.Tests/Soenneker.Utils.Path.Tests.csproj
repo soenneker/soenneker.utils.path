@@ -19,7 +19,7 @@
 
     <ItemGroup>
         <PackageReference Include="Soenneker.Utils.Test" Version="11.0.352" />
-        <PackageReference Include="Soenneker.Tests.HostedUnit" Version="11.0.455" />
+        <PackageReference Include="Soenneker.Tests.HostedUnit" Version="11.0.457" />
         <PackageReference Include="TUnit" Version="1.94.1" />
     </ItemGroup>
 
@@ -27,7 +27,7 @@
         <ProjectReference Include="..\..\src\Soenneker.Utils.Path\Soenneker.Utils.Path.csproj" />
     </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Soenneker.Utils.File" Version="11.0.2400" />
+    <PackageReference Include="Soenneker.Utils.File" Version="11.0.2401" />
   </ItemGroup>
 </Project>
 
