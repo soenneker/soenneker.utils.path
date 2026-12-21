@@ -38,16 +38,9 @@ public sealed class PathUtil : IPathUtil
 
         ReadOnlySpan<char> span = path.AsSpan();
 
-        // Trim trailing separators
         int end = span.Length - 1;
-        while (end >= 0)
-        {
-            char c = span[end];
-            if (c != System.IO.Path.DirectorySeparatorChar && c != System.IO.Path.AltDirectorySeparatorChar)
-                break;
-
-            end--;
-        }
+        if (System.IO.Path.EndsInDirectorySeparator(span))
+            end = span.LastIndexOfAnyExcept(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
 
         if (end < 0)
             return null;
