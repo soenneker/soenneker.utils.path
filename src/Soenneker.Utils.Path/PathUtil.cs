@@ -64,11 +64,15 @@ public sealed class PathUtil : IPathUtil
 
     private static string ReserveUniqueFilePath(string directory, string uri, CancellationToken cancellationToken)
     {
-        string fileName = Uri.TryCreate(uri, UriKind.Absolute, out Uri? parsed)
-            ? System.IO.Path.GetFileName(parsed.LocalPath)
-            : System.IO.Path.GetFileName(uri);
+        // Relative paths without a scheme cannot be absolute URIs. Keep rooted paths on the URI parser.
+        ReadOnlySpan<char> path = uri;
+        ReadOnlySpan<char> trimmed = path.TrimStart();
+        bool mayBeAbsolute = (!trimmed.IsEmpty && trimmed[0] is '/' or '\\') || path.Contains(':');
+        if (mayBeAbsolute && Uri.TryCreate(uri, UriKind.Absolute, out Uri? parsed))
+            path = parsed.LocalPath;
 
-        if (fileName.IsNullOrEmpty())
+        ReadOnlySpan<char> fileName = System.IO.Path.GetFileName(path);
+        if (fileName.IsEmpty)
             fileName = "file";
 
         ReadOnlySpan<char> extension = default;
@@ -78,15 +82,22 @@ public sealed class PathUtil : IPathUtil
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (count == 1)
+            string candidatePath;
+            if (count == 0)
             {
-                extension = System.IO.Path.GetExtension(fileName.AsSpan());
-                baseName = System.IO.Path.GetFileNameWithoutExtension(fileName.AsSpan());
+                ArgumentNullException.ThrowIfNull(directory, "path1");
+                candidatePath = System.IO.Path.IsPathRooted(fileName) ? fileName.ToString() : System.IO.Path.Join(directory, fileName);
             }
+            else
+            {
+                if (count == 1)
+                {
+                    extension = System.IO.Path.GetExtension(fileName);
+                    baseName = System.IO.Path.GetFileNameWithoutExtension(fileName);
+                }
 
-            string candidatePath = count == 0
-                ? System.IO.Path.Combine(directory, fileName)
-                : CreateSuffixedPath(directory, baseName, extension, count);
+                candidatePath = CreateSuffixedPath(directory, baseName, extension, count);
+            }
 
             // Once a collision is known, skip occupied suffixes without creating exceptions.
             // CreateNew still reserves atomically if another caller wins after this check.

@@ -40,6 +40,26 @@ public class PathUtilBehaviorTests
     }
 
     [Test]
+    public async ValueTask RelativePathsKeepEscapesAndReserveFallbackNames(CancellationToken cancellationToken)
+    {
+        string root = Directory.CreateTempSubdirectory("path-tests-").FullName;
+        try
+        {
+            var util = new PathUtil();
+            string first = await util.GetUniqueFilePathFromUri(root, "folder/a%20b.txt", cancellationToken);
+            string next = await util.GetUniqueFilePathFromUri(root, "a%20b.txt", cancellationToken);
+            string fallback = await util.GetUniqueFilePathFromUri(root, "folder/", cancellationToken);
+            Check(first == System.IO.Path.Combine(root, "a%20b.txt"));
+            Check(next == System.IO.Path.Combine(root, "a%20b(1).txt"));
+            Check(fallback == System.IO.Path.Combine(root, "file"));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Test]
     public async ValueTask ReservationsHandleConcurrentCollisionsAndEscapedUris(CancellationToken cancellationToken)
     {
         string root = Directory.CreateTempSubdirectory("path-tests-").FullName;
